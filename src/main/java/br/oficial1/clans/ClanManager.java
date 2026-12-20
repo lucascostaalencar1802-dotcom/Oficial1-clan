@@ -16,25 +16,64 @@ public class ClanManager {
     }
 
     public boolean createClan(String name, String tag, UUID leader) {
-        String sql = """
+        String insertClan = """
             INSERT INTO clans
             (name, tag, tag_color, leader_uuid)
             VALUES (?, ?, 'WHITE', ?)
         """;
 
-        try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        String insertLeader = """
+            INSERT INTO clan_members
+            (player_uuid, clan_id, role)
+            VALUES (?, ?, 'LEADER')
+        """;
 
-            statement.setString(1, name);
-            statement.setString(2, tag);
-            statement.setString(3, leader.toString());
+        try (Connection connection = plugin.getDatabase().getConnection()) {
+            connection.setAutoCommit(false);
 
-            statement.executeUpdate();
-            return true;
+            try {
+                int clanId;
+
+                try (PreparedStatement statement =
+                         connection.prepareStatement(
+                             insertClan,
+                             PreparedStatement.RETURN_GENERATED_KEYS
+                         )) {
+
+                    statement.setString(1, name);
+                    statement.setString(2, tag);
+                    statement.setString(3, leader.toString());
+
+                    statement.executeUpdate();
+
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("ID do clã não encontrado.");
+                        }
+
+                        clanId = keys.getInt(1);
+                    }
+                }
+
+                try (PreparedStatement statement =
+                         connection.prepareStatement(insertLeader)) {
+
+                    statement.setString(1, leader.toString());
+                    statement.setInt(2, clanId);
+                    statement.executeUpdate();
+                }
+
+                connection.commit();
+                return true;
+
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
 
         } catch (SQLException e) {
             plugin.getLogger().warning(
-                "Não foi possível criar o clã: " + e.getMessage()
+                "Erro ao criar clã: " + e.getMessage()
             );
             return false;
         }
