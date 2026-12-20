@@ -1,0 +1,18 @@
+
+name: Oficial1Clans
+version: 1.0.0
+main: br.oficial1.clans.Oficial1Clans
+api-version: '26.1'
+author: Oficial1
+description: Plugin de Clans PT-BR
+
+commands:
+  clan:
+    description: Menu principal dos clans
+    usage: /clan
+    aliases: [clans, cl]
+
+permissions:
+  oficial1clans.admin:
+    description: Administrar o sistema de clans
+    default: op
