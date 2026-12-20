@@ -40,61 +40,32 @@ public class Oficial1Clans extends JavaPlugin {
         statsManager = new ClanStatsManager(this);
         chatManager = new ClanChatManager(this);
 
+        if (getCommand("clan") == null) {
+            getLogger().severe("Comando /clan não encontrado no plugin.yml!");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
+        getCommand("clan").setExecutor(new ClanCommand(this));
+
         getLogger().info("Oficial1 Clans iniciado!");
     }
 
     @Override
     public void onDisable() {
-        if (inviteManager != null) {
-            inviteManager.clear();
-        }
-
-        if (database != null) {
-            database.disconnect();
-        }
+        if (inviteManager != null) inviteManager.clear();
+        if (database != null) database.disconnect();
     }
 
-    public DatabaseManager getDatabase() {
-        return database;
-    }
-
-    public ClanManager getClanManager() {
-        return clanManager;
-    }
-
-    public ClanMemberManager getMemberManager() {
-        return memberManager;
-    }
-
-    public ClanInviteManager getInviteManager() {
-        return inviteManager;
-    }
-
-    public ClanEconomyManager getEconomyManager() {
-        return economyManager;
-    }
-
-    public ClanTagManager getTagManager() {
-        return tagManager;
-    }
-
-    public ClanRankingManager getRankingManager() {
-        return rankingManager;
-    }
-
-    public ClanWarManager getWarManager() {
-        return warManager;
-    }
-
-    public ClanAllianceManager getAllianceManager() {
-        return allianceManager;
-    }
-
-    public ClanStatsManager getStatsManager() {
-        return statsManager;
-    }
-
-    public ClanChatManager getChatManager() {
-        return chatManager;
-    }
+    public DatabaseManager getDatabase() { return database; }
+    public ClanManager getClanManager() { return clanManager; }
+    public ClanMemberManager getMemberManager() { return memberManager; }
+    public ClanInviteManager getInviteManager() { return inviteManager; }
+    public ClanEconomyManager getEconomyManager() { return economyManager; }
+    public ClanTagManager getTagManager() { return tagManager; }
+    public ClanRankingManager getRankingManager() { return rankingManager; }
+    public ClanWarManager getWarManager() { return warManager; }
+    public ClanAllianceManager getAllianceManager() { return allianceManager; }
+    public ClanStatsManager getStatsManager() { return statsManager; }
+    public ClanChatManager getChatManager() { return chatManager; }
 }
