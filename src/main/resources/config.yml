@@ -1,0 +1,44 @@
+
+# Oficial1 Clans - Configuração
+# Idioma: Português Brasileiro
+
+config:
+  idioma: "pt-BR"
+  prefixo: "&5[Oficial1]"
+
+clans:
+  tag:
+    minimo: 2
+    maximo: 6
+    cores:
+      - RED
+      - BLUE
+      - GREEN
+      - PURPLE
+      - GOLD
+      - PINK
+      - AQUA
+      - WHITE
+
+  membros:
+    maximo: 20
+
+  guerras:
+    ativado: true
+
+  aliancas:
+    ativado: true
+
+economia:
+  banco_coletivo: true
+  somar_dinheiro_integrantes: true
+
+scoreboard:
+  ativado: true
+  mostrar_ping: true
+  mostrar_dinheiro: true
+  mostrar_jogadores_online: true
+
+gui:
+  titulo: "&5Oficial1 Clans"
+  tamanho: 27
