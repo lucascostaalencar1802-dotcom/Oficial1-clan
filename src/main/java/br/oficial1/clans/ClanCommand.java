@@ -1,3 +1,4 @@
+Java
 
 package br.oficial1.clans;
 
@@ -186,15 +187,10 @@ public class ClanCommand implements CommandExecutor {
             }
 
             case "promover" -> changeRole(player, args, true);
-
             case "rebaixar" -> changeRole(player, args, false);
-
             case "transferir" -> transferLeadership(player, args);
-
             case "deletar" -> requestClanDeletion(player);
-
             case "confirmar" -> confirmClanDeletion(player);
-
             case "guerra" -> declareClanWar(player, args);
 
             case "encerrar" -> {
@@ -371,8 +367,7 @@ public class ClanCommand implements CommandExecutor {
         notifyClan(opponentId,
                 "§cO clan §f" + clan.getName() + " §eaceitou a guerra!");
 
-        notifyClan(clan.getId(),
-                "§aA guerra foi iniciada!");
+        notifyClan(clan.getId(), "§aA guerra foi iniciada!");
     }
 
     private void endClanWar(Player player) {
@@ -380,10 +375,10 @@ public class ClanCommand implements CommandExecutor {
         if (clan == null || !isClanLeader(player, clan)) return;
 
         int warId = plugin.getWarManager()
-                .getPendingWarIdForClan(clan.getId());
+                .getActiveWarIdForClan(clan.getId());
 
         if (warId == -1) {
-            player.sendMessage("§cSeu clan não possui guerra pendente.");
+            player.sendMessage("§cSeu clan não possui guerra ativa.");
             return;
         }
 
@@ -392,12 +387,6 @@ public class ClanCommand implements CommandExecutor {
 
         if (opponentId == -1) {
             player.sendMessage("§cNão foi possível encontrar o adversário.");
-            return;
-        }
-
-        // A guerra precisa estar ativa para ser encerrada.
-        if (!plugin.getWarManager().hasActiveWar(clan.getId(), opponentId)) {
-            player.sendMessage("§cEssa guerra ainda não foi aceita.");
             return;
         }
 
@@ -583,4 +572,71 @@ public class ClanCommand implements CommandExecutor {
             return;
         }
 
-        ClanRole newRol
+        ClanRole newRole = promote ? ClanRole.SUBLEADER : ClanRole.MEMBER;
+
+        if (promote && targetRole == ClanRole.SUBLEADER) {
+            player.sendMessage("§cEsse jogador já é sub-líder.");
+            return;
+        }
+ClanRole newRole = promote ? ClanRole.SUBLEADER : ClanRole.MEMBER;
+
+        if (promote && targetRole == ClanRole.SUBLEADER) {
+            player.sendMessage("§cEsse jogador já é sub-líder.");
+            return;
+        }
+
+        if (!promote && targetRole == ClanRole.MEMBER) {
+            player.sendMessage("§cEsse jogador já é membro.");
+            return;
+        }
+
+        boolean changed = plugin.getMemberManager()
+                .setRole(target.getUniqueId(), newRole);
+
+        if (!changed) {
+            player.sendMessage("§cNão foi possível alterar o cargo.");
+            return;
+        }
+
+        player.sendMessage(promote
+                ? "§aJogador promovido a sub-líder."
+                : "§eJogador rebaixado a membro.");
+
+        target.sendMessage(promote
+                ? "§aVocê foi promovido a sub-líder do clan " + clan.getName() + "!"
+                : "§eVocê foi rebaixado a membro do clan " + clan.getName() + ".");
+    }
+
+    private Clan getPlayerClan(Player player) {
+        Clan clan = plugin.getClanManager()
+                .getClanByPlayer(player.getUniqueId());
+
+        if (clan == null) {
+            player.sendMessage("§cVocê não pertence a um clan.");
+        }
+
+        return clan;
+    }
+
+    private void sendHelp(Player player) {
+        player.sendMessage("§6§lCOMANDOS DE CLAN");
+        player.sendMessage("§e/clan §7- Abrir menu");
+        player.sendMessage("§e/clan criar <nome> <tag> §7- Criar clan");
+        player.sendMessage("§e/clan convidar <jogador> §7- Convidar");
+        player.sendMessage("§e/clan aceitar §7- Aceitar convite");
+        player.sendMessage("§e/clan recusar §7- Recusar convite");
+        player.sendMessage("§e/clan expulsar <jogador> §7- Expulsar");
+        player.sendMessage("§e/clan promover <jogador> §7- Promover");
+        player.sendMessage("§e/clan rebaixar <jogador> §7- Rebaixar");
+        player.sendMessage("§e/clan transferir <jogador> §7- Transferir liderança");
+        player.sendMessage("§e/clan deletar §7- Solicitar exclusão");
+        player.sendMessage("§e/clan confirmar §7- Confirmar exclusão");
+        player.sendMessage("§e/clan guerra <tag> §7- Declarar guerra");
+        player.sendMessage("§e/clan aceitar guerra §7- Aceitar guerra");
+        player.sendMessage("§e/clan encerrar guerra §7- Encerrar guerra");
+        player.sendMessage("§e/clan chat <mensagem> §7- Chat do clan");
+        player.sendMessage("§e/clan info §7- Informações do clan");
+        player.sendMessage("§e/clan sair §7- Sair do clan");
+        player.sendMessage("§e/clan ranking §7- Ranking");
+    }
+}
