@@ -26,6 +26,7 @@ public class Oficial1Clans extends JavaPlugin {
         database.connect();
 
         if (!database.isConnected()) {
+            getLogger().severe("Falha ao conectar ao SQLite!");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -43,7 +44,7 @@ public class Oficial1Clans extends JavaPlugin {
         clanMenu = new ClanMenu();
 
         getServer().getPluginManager().registerEvents(
-                new ClanMenuListener(), this
+                new ClanMenuListener(this), this
         );
 
         if (getCommand("clan") == null) {
@@ -54,13 +55,20 @@ public class Oficial1Clans extends JavaPlugin {
 
         getCommand("clan").setExecutor(new ClanCommand(this));
 
-        getLogger().info("Oficial1 Clans iniciado!");
+        getLogger().info("Oficial1 Clans iniciado com sucesso!");
     }
 
     @Override
     public void onDisable() {
-        if (inviteManager != null) inviteManager.clear();
-        if (database != null) database.disconnect();
+        if (inviteManager != null) {
+            inviteManager.clear();
+        }
+
+        if (database != null) {
+            database.disconnect();
+        }
+
+        getLogger().info("Oficial1 Clans desligado.");
     }
 
     public DatabaseManager getDatabase() { return database; }
