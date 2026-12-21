@@ -17,6 +17,7 @@ public class ClanMenuListener implements Listener {
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
+
         String title = event.getView().getTitle();
 
         if (!title.equals("§8Oficial1 Clans")
@@ -39,26 +40,25 @@ public class ClanMenuListener implements Listener {
 
         if (title.equals("§8Oficial1 Clans")) {
             handleMainMenu(player, slot);
-        } else if (title.equals("§8Informações do Clan")) {
+            return;
+        }
+
+        if (title.equals("§8Informações do Clan")) {
             if (slot == 22) {
                 plugin.getClanMenu().open(player);
             }
-        } else if (title.startsWith("§8Membros: ")) {
-            if (slot == 49) {
-                Clan clan = plugin.getClanManager()
-                        .getClanByPlayer(player.getUniqueId());
+            return;
+        }
 
-                if (clan != null) {
-                    new ClanInfoMenu().open(player, clan);
-                } else {
-                    plugin.getClanMenu().open(player);
-                }
-            }
+        if (title.startsWith("§8Membros: ") && slot == 49) {
+            plugin.getClanMenu().open(player);
         }
     }
 
     private void handleMainMenu(Player player, int slot) {
+
         switch (slot) {
+
             case 10 -> {
                 Clan clan = plugin.getClanManager()
                         .getClanByPlayer(player.getUniqueId());
@@ -84,7 +84,9 @@ public class ClanMenuListener implements Listener {
             }
 
             case 12 -> player.sendMessage("§6Banco do clan em breve!");
+
             case 13 -> player.sendMessage("§cGuerras em breve!");
+
             case 14 -> player.sendMessage("§bAlianças em breve!");
 
             case 15 -> {
@@ -93,17 +95,20 @@ public class ClanMenuListener implements Listener {
             }
 
             case 16 -> player.sendMessage("§dEstatísticas em breve!");
+
             case 22 -> player.sendMessage("§eConfigurações em breve!");
         }
     }
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
+
         String title = event.getView().getTitle();
 
         if (title.equals("§8Oficial1 Clans")
                 || title.equals("§8Informações do Clan")
                 || title.startsWith("§8Membros: ")) {
+
             event.setCancelled(true);
         }
     }
