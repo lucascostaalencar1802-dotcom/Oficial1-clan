@@ -49,12 +49,11 @@ public class ClanCommand implements CommandExecutor {
 
                 if (!name.matches("[a-zA-Z0-9_]{3,16}")) {
                     player.sendMessage("§cO nome deve ter de 3 a 16 caracteres.");
-                    player.sendMessage("§7Use apenas letras, números e _.");
                     return true;
                 }
 
                 if (!tag.matches("[A-Z0-9]{2,6}")) {
-                    player.sendMessage("§cA tag deve ter de 2 a 6 letras ou números.");
+                    player.sendMessage("§cA tag deve ter de 2 a 6 caracteres.");
                     return true;
                 }
 
@@ -68,15 +67,9 @@ public class ClanCommand implements CommandExecutor {
                         name, tag, player.getUniqueId()
                 );
 
-                if (created) {
-                    player.sendMessage("§aClã criado com sucesso!");
-                    player.sendMessage("§7Nome: §f" + name);
-                    player.sendMessage("§7Tag: §f[" + tag + "]");
-                } else {
-                    player.sendMessage(
-                            "§cNão foi possível criar o clã. Nome ou tag já utilizados?"
-                    );
-                }
+                player.sendMessage(created
+                        ? "§aClã criado com sucesso! §7[" + tag + "]"
+                        : "§cNão foi possível criar o clã.");
             }
 
             case "convidar" -> {
@@ -97,9 +90,7 @@ public class ClanCommand implements CommandExecutor {
                         .getRole(player.getUniqueId());
 
                 if (role == null || !role.canManageMembers()) {
-                    player.sendMessage(
-                            "§cApenas o líder e o sub-líder podem convidar."
-                    );
+                    player.sendMessage("§cApenas líder e sub-líder podem convidar.");
                     return true;
                 }
 
@@ -122,18 +113,12 @@ public class ClanCommand implements CommandExecutor {
                 }
 
                 plugin.getInviteManager().invite(
-                        target.getUniqueId(),
-                        clan.getId()
+                        target.getUniqueId(), clan.getId()
                 );
 
-                player.sendMessage(
-                        "§aConvite enviado para §f" + target.getName() + "§a!"
-                );
-
-                target.sendMessage(
-                        "§6Você recebeu um convite para entrar no clã §e"
-                                + clan.getName() + "§6!"
-                );
+                player.sendMessage("§aConvite enviado para " + target.getName() + "!");
+                target.sendMessage("§6Você recebeu um convite para o clã §e"
+                        + clan.getName() + "§6!");
                 target.sendMessage("§aUse §e/clan aceitar §apara entrar.");
                 target.sendMessage("§cUse §e/clan recusar §cpara recusar.");
             }
@@ -162,20 +147,14 @@ public class ClanCommand implements CommandExecutor {
                 }
 
                 boolean added = plugin.getMemberManager().addMember(
-                        clanId,
-                        player.getUniqueId(),
-                        ClanRole.MEMBER
+                        clanId, player.getUniqueId(), ClanRole.MEMBER
                 );
 
                 plugin.getInviteManager().removeInvite(player.getUniqueId());
 
-                if (added) {
-                    player.sendMessage("§aVocê entrou no clã com sucesso!");
-                } else {
-                    player.sendMessage(
-                            "§cNão foi possível entrar no clã. Verifique se ele ainda existe."
-                    );
-                }
+                player.sendMessage(added
+                        ? "§aVocê entrou no clã com sucesso!"
+                        : "§cNão foi possível entrar. Verifique se o clã ainda existe.");
             }
 
             case "recusar" -> {
@@ -187,6 +166,30 @@ public class ClanCommand implements CommandExecutor {
 
                 plugin.getInviteManager().removeInvite(player.getUniqueId());
                 player.sendMessage("§cVocê recusou o convite.");
+            }
+
+            case "chat" -> {
+                if (args.length < 2) {
+                    player.sendMessage("§cUse: /clan chat <mensagem>");
+                    return true;
+                }
+
+                Clan clan = plugin.getClanManager()
+                        .getClanByPlayer(player.getUniqueId());
+
+                if (clan == null) {
+                    player.sendMessage("§cVocê não pertence a nenhum clã.");
+                    return true;
+                }
+
+                String message = String.join(
+                        " ",
+                        java.util.Arrays.copyOfRange(args, 1, args.length)
+                );
+
+                plugin.getChatManager().sendClanMessage(
+                        player, clan, message
+                );
             }
 
             case "info" -> {
@@ -214,9 +217,7 @@ public class ClanCommand implements CommandExecutor {
                 }
 
                 if (clan.getLeader().equals(player.getUniqueId())) {
-                    player.sendMessage(
-                            "§cO líder não pode sair sem transferir a liderança."
-                    );
+                    player.sendMessage("§cO líder precisa transferir a liderança antes de sair.");
                     return true;
                 }
 
@@ -253,6 +254,7 @@ public class ClanCommand implements CommandExecutor {
         player.sendMessage("§e/clan convidar <jogador> §7- Convidar");
         player.sendMessage("§e/clan aceitar §7- Aceitar convite");
         player.sendMessage("§e/clan recusar §7- Recusar convite");
+        player.sendMessage("§e/clan chat <mensagem> §7- Chat do clã");
         player.sendMessage("§e/clan info §7- Ver informações");
         player.sendMessage("§e/clan sair §7- Sair do clã");
         player.sendMessage("§e/clan ranking §7- Ver ranking");
