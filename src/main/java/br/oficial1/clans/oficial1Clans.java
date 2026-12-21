@@ -16,6 +16,7 @@ public class Oficial1Clans extends JavaPlugin {
     private ClanAllianceManager allianceManager;
     private ClanStatsManager statsManager;
     private ClanChatManager chatManager;
+    private ClanMenu clanMenu;
 
     @Override
     public void onEnable() {
@@ -39,6 +40,7 @@ public class Oficial1Clans extends JavaPlugin {
         allianceManager = new ClanAllianceManager(this);
         statsManager = new ClanStatsManager(this);
         chatManager = new ClanChatManager(this);
+        clanMenu = new ClanMenu();
 
         if (getCommand("clan") == null) {
             getLogger().severe("Comando /clan não encontrado no plugin.yml!");
@@ -68,4 +70,5 @@ public class Oficial1Clans extends JavaPlugin {
     public ClanAllianceManager getAllianceManager() { return allianceManager; }
     public ClanStatsManager getStatsManager() { return statsManager; }
     public ClanChatManager getChatManager() { return chatManager; }
+    public ClanMenu getClanMenu() { return clanMenu; }
 }
