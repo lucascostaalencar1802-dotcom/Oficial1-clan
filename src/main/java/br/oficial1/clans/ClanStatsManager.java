@@ -24,7 +24,8 @@ public class ClanStatsManager {
     }
 
     private boolean updateStat(UUID player, String column) {
-        if (!column.equals("kills") && !column.equals("deaths")) {
+        if (player == null ||
+                (!"kills".equals(column) && !"deaths".equals(column))) {
             return false;
         }
 
@@ -38,13 +39,16 @@ public class ClanStatsManager {
             return statement.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao atualizar estatística: " + e.getMessage());
+            plugin.getLogger().warning(
+                "Erro ao atualizar estatística: " + e.getMessage()
+            );
             return false;
         }
     }
 
     public int getStat(UUID player, String stat) {
-        if (!stat.equals("kills") && !stat.equals("deaths")) {
+        if (player == null ||
+                (!"kills".equals(stat) && !"deaths".equals(stat))) {
             return 0;
         }
 
@@ -63,7 +67,9 @@ public class ClanStatsManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao consultar estatística: " + e.getMessage());
+            plugin.getLogger().warning(
+                "Erro ao consultar estatística: " + e.getMessage()
+            );
         }
 
         return 0;
