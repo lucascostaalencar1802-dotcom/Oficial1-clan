@@ -33,34 +33,61 @@ public class ClanEconomyManager {
             economy = registration.getProvider();
             plugin.getLogger().info("Economia Vault conectada!");
         } else {
-            plugin.getLogger().warning("Nenhum sistema de economia encontrado!");
+            plugin.getLogger().warning(
+                    "Nenhum provedor de economia encontrado!"
+            );
         }
     }
 
     public double getClanBalance(int clanId) {
-        if (economy == null) {
+        if (clanId <= 0 || economy == null) {
             return 0.0;
         }
 
-        String sql = "SELECT player_uuid FROM clan_members WHERE clan_id = ?";
+        String sql = """
+            SELECT player_uuid
+            FROM clan_members
+            WHERE clan_id = ?
+        """;
+
         double total = 0.0;
 
-        try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection =
+                     plugin.getDatabase().getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanId);
 
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
-                    UUID uuid = UUID.fromString(result.getString("player_uuid"));
-                    OfflinePlayer player = Bukkit.getOfflinePlayer(uuid);
+                    try {
+                        UUID uuid = UUID.fromString(
+                                result.getString("player_uuid")
+                        );
 
-                    total += economy.getBalance(player);
+                        OfflinePlayer player =
+                                Bukkit.getOfflinePlayer(uuid);
+
+                        double balance = economy.getBalance(player);
+
+                        if (Double.isFinite(balance) && balance > 0) {
+                            total += balance;
+                        }
+
+                    } catch (IllegalArgumentException e) {
+                        plugin.getLogger().warning(
+                                "UUID inválido encontrado nos membros do clã."
+                        );
+                    }
                 }
             }
 
         } catch (Exception e) {
-            plugin.getLogger().warning("Erro ao calcular dinheiro do clã: " + e.getMessage());
+            plugin.getLogger().warning(
+                    "Erro ao calcular dinheiro do clã: "
+                            + e.getMessage()
+            );
         }
 
         return total;
