@@ -45,38 +45,31 @@ public class ClanManager {
             VALUES (?, ?, 'LEADER')
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection()) {
-
+        try (Connection connection = plugin.getDatabase().getConnection()) {
             connection.setAutoCommit(false);
 
             try {
                 int clanId;
 
-                try (PreparedStatement statement =
-                             connection.prepareStatement(
-                                     insertClan,
-                                     PreparedStatement.RETURN_GENERATED_KEYS
-                             )) {
-
+                try (PreparedStatement statement = connection.prepareStatement(
+                        insertClan,
+                        PreparedStatement.RETURN_GENERATED_KEYS
+                )) {
                     statement.setString(1, name);
                     statement.setString(2, tag);
                     statement.setString(3, leader.toString());
-
                     statement.executeUpdate();
 
                     try (ResultSet keys = statement.getGeneratedKeys()) {
                         if (!keys.next()) {
                             throw new SQLException("ID do clã não encontrado.");
                         }
-
                         clanId = keys.getInt(1);
                     }
                 }
 
                 try (PreparedStatement statement =
                              connection.prepareStatement(insertLeader)) {
-
                     statement.setString(1, leader.toString());
                     statement.setInt(2, clanId);
                     statement.executeUpdate();
@@ -123,9 +116,7 @@ public class ClanManager {
               AND role IN ('MEMBER', 'SUBLEADER')
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection()) {
-
+        try (Connection connection = plugin.getDatabase().getConnection()) {
             connection.setAutoCommit(false);
 
             try {
@@ -138,7 +129,6 @@ public class ClanManager {
 
                 try (PreparedStatement statement =
                              connection.prepareStatement(findClan)) {
-
                     statement.setString(1, currentLeader.toString());
 
                     try (ResultSet result = statement.executeQuery()) {
@@ -146,7 +136,6 @@ public class ClanManager {
                             connection.rollback();
                             return false;
                         }
-
                         clanId = result.getInt("id");
                     }
                 }
@@ -158,18 +147,12 @@ public class ClanManager {
 
                 try (PreparedStatement statement =
                              connection.prepareStatement(checkMember)) {
-
                     statement.setString(1, newLeader.toString());
                     statement.setInt(2, clanId);
 
                     try (ResultSet result = statement.executeQuery()) {
-                        if (!result.next()) {
-                            connection.rollback();
-                            return false;
-                        }
-
-                        if ("LEADER".equalsIgnoreCase(
-                                result.getString("role"))) {
+                        if (!result.next()
+                                || "LEADER".equalsIgnoreCase(result.getString("role"))) {
                             connection.rollback();
                             return false;
                         }
@@ -178,7 +161,6 @@ public class ClanManager {
 
                 try (PreparedStatement statement =
                              connection.prepareStatement(updateOldLeader)) {
-
                     statement.setString(1, currentLeader.toString());
                     statement.setInt(2, clanId);
 
@@ -190,7 +172,6 @@ public class ClanManager {
 
                 try (PreparedStatement statement =
                              connection.prepareStatement(updateNewLeader)) {
-
                     statement.setString(1, newLeader.toString());
                     statement.setInt(2, clanId);
 
@@ -202,7 +183,6 @@ public class ClanManager {
 
                 try (PreparedStatement statement =
                              connection.prepareStatement(updateClan)) {
-
                     statement.setString(1, newLeader.toString());
                     statement.setInt(2, clanId);
                     statement.setString(3, currentLeader.toString());
@@ -229,6 +209,48 @@ public class ClanManager {
         }
     }
 
+    public boolean deleteClan(int clanId, UUID leader) {
+        if (clanId <= 0 || leader == null) {
+            return false;
+        }
+
+        String sql = """
+            DELETE FROM clans
+            WHERE id = ? AND leader_uuid = ?
+        """;
+
+        try (Connection connection = plugin.getDatabase().getConnection()) {
+            connection.setAutoCommit(false);
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(sql)) {
+
+                statement.setInt(1, clanId);
+                statement.setString(2, leader.toString());
+
+                int deleted = statement.executeUpdate();
+
+                if (deleted != 1) {
+                    connection.rollback();
+                    return false;
+                }
+
+                connection.commit();
+                return true;
+
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+
+        } catch (SQLException e) {
+            plugin.getLogger().warning(
+                    "Erro ao excluir clã: " + e.getMessage()
+            );
+            return false;
+        }
+    }
+
     public Clan getClanByPlayer(UUID player) {
         if (player == null) {
             return null;
@@ -241,10 +263,8 @@ public class ClanManager {
             WHERE m.player_uuid = ?
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, player.toString());
 
@@ -270,10 +290,8 @@ public class ClanManager {
 
         String sql = "SELECT * FROM clans WHERE tag = ?";
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(
                     1,
