@@ -7,9 +7,20 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 public class ClanCommand implements CommandExecutor {
 
     private final Oficial1Clans plugin;
+
+    private final Map<UUID, PendingDeletion> pendingDeletions =
+            new ConcurrentHashMap<>();
+
+    private static final long CONFIRMATION_TIME = 30_000L;
+
+    private record PendingDeletion(int clanId, long expiresAt) {}
 
     public ClanCommand(Oficial1Clans plugin) {
         this.plugin = plugin;
@@ -175,6 +186,10 @@ public class ClanCommand implements CommandExecutor {
 
             case "transferir" -> transferLeadership(player, args);
 
+            case "deletar" -> requestClanDeletion(player);
+
+            case "confirmar" -> confirmClanDeletion(player);
+
             case "chat" -> {
                 if (args.length < 2) {
                     player.sendMessage("§cUse: /clan chat <mensagem>");
@@ -239,6 +254,68 @@ public class ClanCommand implements CommandExecutor {
         return true;
     }
 
+    private void requestClanDeletion(Player player) {
+        Clan clan = getPlayerClan(player);
+        if (clan == null) return;
+
+        if (!clan.getLeader().equals(player.getUniqueId())) {
+            player.sendMessage("§cSomente o líder pode excluir o clan.");
+            return;
+        }
+
+        long expiresAt = System.currentTimeMillis() + CONFIRMATION_TIME;
+
+        pendingDeletions.put(
+                player.getUniqueId(),
+                new PendingDeletion(clan.getId(), expiresAt)
+        );
+
+        player.sendMessage("§c§lATENÇÃO!");
+        player.sendMessage("§eVocê solicitou a exclusão do clan §f"
+                + clan.getName() + "§e.");
+        player.sendMessage("§cEssa ação não pode ser desfeita!");
+        player.sendMessage("§eDigite §a/clan confirmar §eem até 30 segundos.");
+    }
+
+    private void confirmClanDeletion(Player player) {
+        PendingDeletion pending = pendingDeletions.get(player.getUniqueId());
+
+        if (pending == null) {
+            player.sendMessage("§cVocê não tem nenhuma exclusão pendente.");
+            return;
+        }
+
+        if (System.currentTimeMillis() > pending.expiresAt()) {
+            pendingDeletions.remove(player.getUniqueId());
+            player.sendMessage("§cO prazo de confirmação expirou.");
+            return;
+        }
+
+        Clan clan = getPlayerClan(player);
+
+        if (clan == null
+                || clan.getId() != pending.clanId()
+                || !clan.getLeader().equals(player.getUniqueId())) {
+            pendingDeletions.remove(player.getUniqueId());
+            player.sendMessage("§cVocê não pode confirmar essa exclusão.");
+            return;
+        }
+
+        pendingDeletions.remove(player.getUniqueId());
+
+        boolean deleted = plugin.getClanManager().deleteClan(
+                clan.getId(),
+                player.getUniqueId()
+        );
+
+        if (deleted) {
+            player.sendMessage("§aO clan §f" + clan.getName()
+                    + " §afoi excluído permanentemente.");
+        } else {
+            player.sendMessage("§cNão foi possível excluir o clan.");
+        }
+    }
+
     private void transferLeadership(Player player, String[] args) {
         if (args.length < 2) {
             player.sendMessage("§cUse: /clan transferir <jogador>");
@@ -273,8 +350,7 @@ public class ClanCommand implements CommandExecutor {
         }
 
         boolean transferred = plugin.getClanManager().transferLeadership(
-                player.getUniqueId(),
-                target.getUniqueId()
+                player.getUniqueId(), target.getUniqueId()
         );
 
         if (!transferred) {
@@ -384,6 +460,8 @@ public class ClanCommand implements CommandExecutor {
         player.sendMessage("§e/clan promover <jogador>");
         player.sendMessage("§e/clan rebaixar <jogador>");
         player.sendMessage("§e/clan transferir <jogador>");
+        player.sendMessage("§e/clan deletar");
+        player.sendMessage("§e/clan confirmar");
         player.sendMessage("§e/clan chat <mensagem>");
         player.sendMessage("§e/clan info");
         player.sendMessage("§e/clan sair");
