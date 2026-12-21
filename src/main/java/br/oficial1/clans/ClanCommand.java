@@ -7,6 +7,7 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 public class ClanCommand implements CommandExecutor {
@@ -48,12 +49,12 @@ public class ClanCommand implements CommandExecutor {
                 String tag = args[2].toUpperCase(Locale.ROOT);
 
                 if (!name.matches("[a-zA-Z0-9_]{3,16}")) {
-                    player.sendMessage("§cO nome deve ter de 3 a 16 caracteres.");
+                    player.sendMessage("§cNome: 3 a 16 caracteres.");
                     return true;
                 }
 
                 if (!tag.matches("[A-Z0-9]{2,6}")) {
-                    player.sendMessage("§cA tag deve ter de 2 a 6 caracteres.");
+                    player.sendMessage("§cTag: 2 a 6 letras ou números.");
                     return true;
                 }
 
@@ -78,13 +79,8 @@ public class ClanCommand implements CommandExecutor {
                     return true;
                 }
 
-                Clan clan = plugin.getClanManager()
-                        .getClanByPlayer(player.getUniqueId());
-
-                if (clan == null) {
-                    player.sendMessage("§cVocê não pertence a nenhum clã.");
-                    return true;
-                }
+                Clan clan = getPlayerClan(player);
+                if (clan == null) return true;
 
                 ClanRole role = plugin.getMemberManager()
                         .getRole(player.getUniqueId());
@@ -97,7 +93,7 @@ public class ClanCommand implements CommandExecutor {
                 Player target = Bukkit.getPlayerExact(args[1]);
 
                 if (target == null) {
-                    player.sendMessage("§cEsse jogador precisa estar online.");
+                    player.sendMessage("§cJogador não encontrado ou offline.");
                     return true;
                 }
 
@@ -168,23 +164,80 @@ public class ClanCommand implements CommandExecutor {
                 player.sendMessage("§cVocê recusou o convite.");
             }
 
+            case "expulsar" -> {
+                if (args.length < 2) {
+                    player.sendMessage("§cUse: /clan expulsar <jogador>");
+                    return true;
+                }
+
+                Clan clan = getPlayerClan(player);
+                if (clan == null) return true;
+
+                ClanRole executorRole = plugin.getMemberManager()
+                        .getRole(player.getUniqueId());
+
+                if (executorRole == null || !executorRole.canManageMembers()) {
+                    player.sendMessage("§cVocê não tem permissão para expulsar.");
+                    return true;
+                }
+
+                Player target = Bukkit.getPlayerExact(args[1]);
+
+                if (target == null) {
+                    player.sendMessage("§cJogador não encontrado ou offline.");
+                    return true;
+                }
+
+                if (target.getUniqueId().equals(player.getUniqueId())) {
+                    player.sendMessage("§cVocê não pode expulsar a si mesmo.");
+                    return true;
+                }
+
+                Clan targetClan = plugin.getClanManager()
+                        .getClanByPlayer(target.getUniqueId());
+
+                if (targetClan == null || targetClan.getId() != clan.getId()) {
+                    player.sendMessage("§cEsse jogador não pertence ao seu clã.");
+                    return true;
+                }
+
+                ClanRole targetRole = plugin.getMemberManager()
+                        .getRole(target.getUniqueId());
+
+                if (targetRole == null || targetRole == ClanRole.LEADER) {
+                    player.sendMessage("§cVocê não pode expulsar o líder.");
+                    return true;
+                }
+
+                if (executorRole == ClanRole.SUBLEADER
+                        && targetRole != ClanRole.MEMBER) {
+                    player.sendMessage("§cSub-líder só pode expulsar membros.");
+                    return true;
+                }
+
+                boolean removed = plugin.getMemberManager()
+                        .removeMember(target.getUniqueId());
+
+                if (removed) {
+                    player.sendMessage("§aVocê expulsou " + target.getName() + "!");
+                    target.sendMessage("§cVocê foi expulso do clã "
+                            + clan.getName() + "!");
+                } else {
+                    player.sendMessage("§cNão foi possível expulsar esse jogador.");
+                }
+            }
+
             case "chat" -> {
                 if (args.length < 2) {
                     player.sendMessage("§cUse: /clan chat <mensagem>");
                     return true;
                 }
 
-                Clan clan = plugin.getClanManager()
-                        .getClanByPlayer(player.getUniqueId());
-
-                if (clan == null) {
-                    player.sendMessage("§cVocê não pertence a nenhum clã.");
-                    return true;
-                }
+                Clan clan = getPlayerClan(player);
+                if (clan == null) return true;
 
                 String message = String.join(
-                        " ",
-                        java.util.Arrays.copyOfRange(args, 1, args.length)
+                        " ", Arrays.copyOfRange(args, 1, args.length)
                 );
 
                 plugin.getChatManager().sendClanMessage(
@@ -193,13 +246,8 @@ public class ClanCommand implements CommandExecutor {
             }
 
             case "info" -> {
-                Clan clan = plugin.getClanManager()
-                        .getClanByPlayer(player.getUniqueId());
-
-                if (clan == null) {
-                    player.sendMessage("§cVocê não pertence a nenhum clã.");
-                    return true;
-                }
+                Clan clan = getPlayerClan(player);
+                if (clan == null) return true;
 
                 player.sendMessage("§6===== Informações do Clã =====");
                 player.sendMessage("§eNome: §f" + clan.getName());
@@ -208,16 +256,11 @@ public class ClanCommand implements CommandExecutor {
             }
 
             case "sair" -> {
-                Clan clan = plugin.getClanManager()
-                        .getClanByPlayer(player.getUniqueId());
-
-                if (clan == null) {
-                    player.sendMessage("§cVocê não pertence a nenhum clã.");
-                    return true;
-                }
+                Clan clan = getPlayerClan(player);
+                if (clan == null) return true;
 
                 if (clan.getLeader().equals(player.getUniqueId())) {
-                    player.sendMessage("§cO líder precisa transferir a liderança antes de sair.");
+                    player.sendMessage("§cTransfira a liderança antes de sair.");
                     return true;
                 }
 
@@ -247,6 +290,17 @@ public class ClanCommand implements CommandExecutor {
         return true;
     }
 
+    private Clan getPlayerClan(Player player) {
+        Clan clan = plugin.getClanManager()
+                .getClanByPlayer(player.getUniqueId());
+
+        if (clan == null) {
+            player.sendMessage("§cVocê não pertence a nenhum clã.");
+        }
+
+        return clan;
+    }
+
     private void sendHelp(Player player) {
         player.sendMessage("§6===== Oficial1 Clans =====");
         player.sendMessage("§e/clan §7- Abrir menu");
@@ -254,9 +308,10 @@ public class ClanCommand implements CommandExecutor {
         player.sendMessage("§e/clan convidar <jogador> §7- Convidar");
         player.sendMessage("§e/clan aceitar §7- Aceitar convite");
         player.sendMessage("§e/clan recusar §7- Recusar convite");
+        player.sendMessage("§e/clan expulsar <jogador> §7- Expulsar");
         player.sendMessage("§e/clan chat <mensagem> §7- Chat do clã");
-        player.sendMessage("§e/clan info §7- Ver informações");
+        player.sendMessage("§e/clan info §7- Informações");
         player.sendMessage("§e/clan sair §7- Sair do clã");
-        player.sendMessage("§e/clan ranking §7- Ver ranking");
+        player.sendMessage("§e/clan ranking §7- Ranking");
     }
 }
