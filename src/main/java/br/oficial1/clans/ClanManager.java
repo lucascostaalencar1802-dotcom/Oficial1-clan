@@ -67,9 +67,7 @@ public class ClanManager {
 
                     try (ResultSet keys = statement.getGeneratedKeys()) {
                         if (!keys.next()) {
-                            throw new SQLException(
-                                    "ID do clã não encontrado."
-                            );
+                            throw new SQLException("ID do clã não encontrado.");
                         }
 
                         clanId = keys.getInt(1);
@@ -88,18 +86,144 @@ public class ClanManager {
                 return true;
 
             } catch (SQLException e) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackError) {
-                    e.addSuppressed(rollbackError);
-                }
-
+                connection.rollback();
                 throw e;
             }
 
         } catch (SQLException e) {
             plugin.getLogger().warning(
                     "Erro ao criar clã: " + e.getMessage()
+            );
+            return false;
+        }
+    }
+
+    public boolean transferLeadership(UUID currentLeader, UUID newLeader) {
+        if (currentLeader == null || newLeader == null
+                || currentLeader.equals(newLeader)) {
+            return false;
+        }
+
+        String updateClan = """
+            UPDATE clans
+            SET leader_uuid = ?
+            WHERE id = ? AND leader_uuid = ?
+        """;
+
+        String updateOldLeader = """
+            UPDATE clan_members
+            SET role = 'SUBLEADER'
+            WHERE player_uuid = ? AND clan_id = ? AND role = 'LEADER'
+        """;
+
+        String updateNewLeader = """
+            UPDATE clan_members
+            SET role = 'LEADER'
+            WHERE player_uuid = ? AND clan_id = ?
+              AND role IN ('MEMBER', 'SUBLEADER')
+        """;
+
+        try (Connection connection =
+                     plugin.getDatabase().getConnection()) {
+
+            connection.setAutoCommit(false);
+
+            try {
+                int clanId;
+
+                String findClan = """
+                    SELECT id FROM clans
+                    WHERE leader_uuid = ?
+                """;
+
+                try (PreparedStatement statement =
+                             connection.prepareStatement(findClan)) {
+
+                    statement.setString(1, currentLeader.toString());
+
+                    try (ResultSet result = statement.executeQuery()) {
+                        if (!result.next()) {
+                            connection.rollback();
+                            return false;
+                        }
+
+                        clanId = result.getInt("id");
+                    }
+                }
+
+                String checkMember = """
+                    SELECT role FROM clan_members
+                    WHERE player_uuid = ? AND clan_id = ?
+                """;
+
+                try (PreparedStatement statement =
+                             connection.prepareStatement(checkMember)) {
+
+                    statement.setString(1, newLeader.toString());
+                    statement.setInt(2, clanId);
+
+                    try (ResultSet result = statement.executeQuery()) {
+                        if (!result.next()) {
+                            connection.rollback();
+                            return false;
+                        }
+
+                        if ("LEADER".equalsIgnoreCase(
+                                result.getString("role"))) {
+                            connection.rollback();
+                            return false;
+                        }
+                    }
+                }
+
+                try (PreparedStatement statement =
+                             connection.prepareStatement(updateOldLeader)) {
+
+                    statement.setString(1, currentLeader.toString());
+                    statement.setInt(2, clanId);
+
+                    if (statement.executeUpdate() != 1) {
+                        connection.rollback();
+                        return false;
+                    }
+                }
+
+                try (PreparedStatement statement =
+                             connection.prepareStatement(updateNewLeader)) {
+
+                    statement.setString(1, newLeader.toString());
+                    statement.setInt(2, clanId);
+
+                    if (statement.executeUpdate() != 1) {
+                        connection.rollback();
+                        return false;
+                    }
+                }
+
+                try (PreparedStatement statement =
+                             connection.prepareStatement(updateClan)) {
+
+                    statement.setString(1, newLeader.toString());
+                    statement.setInt(2, clanId);
+                    statement.setString(3, currentLeader.toString());
+
+                    if (statement.executeUpdate() != 1) {
+                        connection.rollback();
+                        return false;
+                    }
+                }
+
+                connection.commit();
+                return true;
+
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+
+        } catch (SQLException e) {
+            plugin.getLogger().warning(
+                    "Erro ao transferir liderança: " + e.getMessage()
             );
             return false;
         }
