@@ -6,8 +6,6 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.util.List;
-
 public class ClanCommand implements CommandExecutor {
 
     private final Oficial1Clans plugin;
@@ -29,11 +27,7 @@ public class ClanCommand implements CommandExecutor {
         }
 
         if (args.length == 0) {
-            player.sendMessage("§5§lOficial1 Clans");
-            player.sendMessage("§d/clan criar <nome> <tag>");
-            player.sendMessage("§d/clan info");
-            player.sendMessage("§d/clan sair");
-            player.sendMessage("§d/clan ranking");
+            plugin.getClanMenu().open(player);
             return true;
         }
 
@@ -41,11 +35,6 @@ public class ClanCommand implements CommandExecutor {
             case "criar" -> {
                 if (args.length < 3) {
                     player.sendMessage("§cUse: /clan criar <nome> <tag>");
-                    return true;
-                }
-
-                if (plugin.getMemberManager().isMember(player.getUniqueId())) {
-                    player.sendMessage("§cVocê já pertence a um clã!");
                     return true;
                 }
 
@@ -57,45 +46,46 @@ public class ClanCommand implements CommandExecutor {
                     return true;
                 }
 
-                if (tag.length() < 2 || tag.length() > 6) {
-                    player.sendMessage("§cA tag deve ter entre 2 e 6 caracteres.");
+                if (!tag.matches("[A-Z0-9]{2,6}")) {
+                    player.sendMessage("§cA tag deve ter de 2 a 6 letras ou números.");
                     return true;
                 }
 
-                if (!tag.matches("[A-Z0-9]+")) {
-                    player.sendMessage("§cUse apenas letras e números na tag.");
+                if (plugin.getClanManager().getClanByPlayer(player.getUniqueId()) != null) {
+                    player.sendMessage("§cVocê já pertence a um clan.");
                     return true;
                 }
 
-                if (plugin.getClanManager().createClan(
-                        name, tag, player.getUniqueId())) {
-                    player.sendMessage("§aClã criado com sucesso!");
+                boolean created = plugin.getClanManager().createClan(
+                        name, tag, player.getUniqueId()
+                );
+
+                if (created) {
+                    player.sendMessage("§aClan criado com sucesso!");
                 } else {
-                    player.sendMessage("§cNome ou tag já utilizados, ou erro no banco.");
+                    player.sendMessage("§cNão foi possível criar o clan. Nome ou tag já utilizados?");
                 }
             }
 
             case "info" -> {
-                Clan clan = plugin.getClanManager()
-                        .getClanByPlayer(player.getUniqueId());
+                Clan clan = plugin.getClanManager().getClanByPlayer(player.getUniqueId());
 
                 if (clan == null) {
-                    player.sendMessage("§cVocê não pertence a um clã.");
+                    player.sendMessage("§cVocê não pertence a nenhum clan.");
                     return true;
                 }
 
-                player.sendMessage("§5§lInformações do Clã");
-                player.sendMessage("§dNome: §f" + clan.getName());
-                player.sendMessage("§dTag: §f" + clan.getTag());
-                player.sendMessage("§dPontos: §f" + clan.getPoints());
+                player.sendMessage("§6===== Informações do Clan =====");
+                player.sendMessage("§eNome: §f" + clan.getName());
+                player.sendMessage("§eTag: §f" + clan.getTag());
+                player.sendMessage("§ePontos: §f" + clan.getPoints());
             }
 
             case "sair" -> {
-                Clan clan = plugin.getClanManager()
-                        .getClanByPlayer(player.getUniqueId());
+                Clan clan = plugin.getClanManager().getClanByPlayer(player.getUniqueId());
 
                 if (clan == null) {
-                    player.sendMessage("§cVocê não pertence a um clã.");
+                    player.sendMessage("§cVocê não pertence a nenhum clan.");
                     return true;
                 }
 
@@ -104,35 +94,27 @@ public class ClanCommand implements CommandExecutor {
                     return true;
                 }
 
-                if (plugin.getMemberManager().removeMember(player.getUniqueId())) {
-                    player.sendMessage("§aVocê saiu do clã.");
-                } else {
-                    player.sendMessage("§cNão foi possível sair do clã.");
-                }
+                boolean removed = plugin.getMemberManager().removeMember(
+                        player.getUniqueId()
+                );
+
+                player.sendMessage(removed
+                        ? "§aVocê saiu do clan."
+                        : "§cNão foi possível sair do clan.");
             }
 
             case "ranking" -> {
-                List<Clan> top = plugin.getRankingManager().getTopClans(10);
-
-                player.sendMessage("§5§lRanking de Clãs");
-
-                if (top.isEmpty()) {
-                    player.sendMessage("§7Ainda não existem clãs no ranking.");
-                    return true;
-                }
+                player.sendMessage("§6===== Ranking de Clans =====");
 
                 int position = 1;
 
-                for (Clan clan : top) {
-                    player.sendMessage(
-                        "§d#" + position++ + " §f" +
-                        clan.getName() + " §7[" + clan.getTag() +
-                        "] §e" + clan.getPoints() + " pontos"
-                    );
+                for (Clan clan : plugin.getRankingManager().getTopClans(10)) {
+                    player.sendMessage("§e" + position++ + ". §f"
+                            + clan.getName() + " §7- §b" + clan.getPoints() + " pontos");
                 }
             }
 
-            default -> player.sendMessage("§cComando desconhecido. Use /clan");
+            default -> player.sendMessage("§cUse: /clan, criar, info, sair ou ranking.");
         }
 
         return true;
