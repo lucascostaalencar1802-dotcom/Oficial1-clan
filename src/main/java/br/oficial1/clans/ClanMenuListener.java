@@ -9,41 +9,61 @@ import org.bukkit.inventory.Inventory;
 
 public class ClanMenuListener implements Listener {
 
-    private static final String MENU_TITLE = "§8Oficial1 Clans";
+    private final Oficial1Clans plugin;
+
+    public ClanMenuListener(Oficial1Clans plugin) {
+        this.plugin = plugin;
+    }
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
-        if (!event.getView().getTitle().equals(MENU_TITLE)) {
+        String title = event.getView().getTitle();
+
+        if (!title.equals("§8Oficial1 Clans")) {
             return;
         }
 
         event.setCancelled(true);
 
-        if (event.getClickedInventory() == null) {
+        if (!(event.getWhoClicked() instanceof org.bukkit.entity.Player player)) {
             return;
         }
 
-        if (event.getClickedInventory() != event.getView().getTopInventory()) {
+        Inventory top = event.getView().getTopInventory();
+
+        if (event.getClickedInventory() != top) {
             return;
         }
 
-        int slot = event.getSlot();
+        switch (event.getSlot()) {
+            case 10 -> {
+                Clan clan = plugin.getClanManager()
+                        .getClanByPlayer(player.getUniqueId());
 
-        switch (slot) {
-            case 10 -> event.getWhoClicked().sendMessage("§eMenu: Meu Clan");
-            case 11 -> event.getWhoClicked().sendMessage("§aMenu: Membros");
-            case 12 -> event.getWhoClicked().sendMessage("§6Menu: Banco do Clan");
-            case 13 -> event.getWhoClicked().sendMessage("§cMenu: Guerras");
-            case 14 -> event.getWhoClicked().sendMessage("§bMenu: Alianças");
-            case 15 -> event.getWhoClicked().sendMessage("§6Menu: Ranking");
-            case 16 -> event.getWhoClicked().sendMessage("§dMenu: Estatísticas");
-            case 22 -> event.getWhoClicked().sendMessage("§eMenu: Configurações");
+                if (clan == null) {
+                    player.sendMessage("§cVocê ainda não pertence a um clan.");
+                    return;
+                }
+
+                new ClanInfoMenu().open(player, clan);
+            }
+
+            case 11 -> player.sendMessage("§aMenu de membros em breve!");
+            case 12 -> player.sendMessage("§6Banco do clan em breve!");
+            case 13 -> player.sendMessage("§cGuerras em breve!");
+            case 14 -> player.sendMessage("§bAlianças em breve!");
+            case 15 -> {
+                player.closeInventory();
+                player.performCommand("clan ranking");
+            }
+            case 16 -> player.sendMessage("§dEstatísticas em breve!");
+            case 22 -> player.sendMessage("§eConfigurações em breve!");
         }
     }
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (event.getView().getTitle().equals(MENU_TITLE)) {
+        if (event.getView().getTitle().equals("§8Oficial1 Clans")) {
             event.setCancelled(true);
         }
     }
