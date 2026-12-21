@@ -18,6 +18,10 @@ public class ClanMemberManager {
     }
 
     public boolean addMember(int clanId, UUID player, ClanRole role) {
+        if (clanId <= 0 || player == null || role == null) {
+            return false;
+        }
+
         if (isMember(player)) {
             return false;
         }
@@ -28,8 +32,10 @@ public class ClanMemberManager {
             VALUES (?, ?, ?)
         """;
 
-        try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection =
+                     plugin.getDatabase().getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setString(1, player.toString());
             statement.setInt(2, clanId);
@@ -46,12 +52,20 @@ public class ClanMemberManager {
     }
 
     public boolean removeMember(UUID player) {
-        String sql = "DELETE FROM clan_members WHERE player_uuid = ?";
+        if (player == null) {
+            return false;
+        }
 
-        try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        String sql =
+                "DELETE FROM clan_members WHERE player_uuid = ?";
+
+        try (Connection connection =
+                     plugin.getDatabase().getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setString(1, player.toString());
+
             return statement.executeUpdate() > 0;
 
         } catch (SQLException e) {
@@ -63,16 +77,31 @@ public class ClanMemberManager {
     }
 
     public ClanRole getRole(UUID player) {
-        String sql = "SELECT role FROM clan_members WHERE player_uuid = ?";
+        if (player == null) {
+            return null;
+        }
 
-        try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        String sql =
+                "SELECT role FROM clan_members WHERE player_uuid = ?";
+
+        try (Connection connection =
+                     plugin.getDatabase().getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setString(1, player.toString());
 
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
-                    return ClanRole.valueOf(result.getString("role"));
+                    try {
+                        return ClanRole.valueOf(
+                                result.getString("role")
+                        );
+                    } catch (IllegalArgumentException e) {
+                        plugin.getLogger().warning(
+                                "Cargo inválido encontrado no banco."
+                        );
+                    }
                 }
             }
 
@@ -86,10 +115,17 @@ public class ClanMemberManager {
     }
 
     public boolean isMember(UUID player) {
-        String sql = "SELECT 1 FROM clan_members WHERE player_uuid = ?";
+        if (player == null) {
+            return false;
+        }
 
-        try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        String sql =
+                "SELECT 1 FROM clan_members WHERE player_uuid = ?";
+
+        try (Connection connection =
+                     plugin.getDatabase().getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setString(1, player.toString());
 
@@ -108,6 +144,10 @@ public class ClanMemberManager {
     public List<ClanMemberInfo> getMembers(int clanId) {
         List<ClanMemberInfo> members = new ArrayList<>();
 
+        if (clanId <= 0) {
+            return members;
+        }
+
         String sql = """
             SELECT player_uuid, role, kills, deaths
             FROM clan_members
@@ -121,27 +161,41 @@ public class ClanMemberManager {
                 kills DESC
         """;
 
-        try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection =
+                     plugin.getDatabase().getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanId);
 
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
-                    UUID uuid = UUID.fromString(
-                            result.getString("player_uuid")
-                    );
+                    try {
+                        UUID uuid = UUID.fromString(
+                                result.getString("player_uuid")
+                        );
 
-                    ClanRole role = ClanRole.valueOf(
-                            result.getString("role")
-                    );
+                        ClanRole role = ClanRole.valueOf(
+                                result.getString("role")
+                        );
 
-                    int kills = result.getInt("kills");
-                    int deaths = result.getInt("deaths");
+                        int kills = result.getInt("kills");
+                        int deaths = result.getInt("deaths");
 
-                    members.add(
-                            new ClanMemberInfo(uuid, role, kills, deaths)
-                    );
+                        members.add(
+                                new ClanMemberInfo(
+                                        uuid,
+                                        role,
+                                        kills,
+                                        deaths
+                                )
+                        );
+
+                    } catch (IllegalArgumentException e) {
+                        plugin.getLogger().warning(
+                                "Registro de integrante inválido no banco."
+                        );
+                    }
                 }
             }
 
