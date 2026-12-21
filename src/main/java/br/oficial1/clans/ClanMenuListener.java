@@ -15,14 +15,17 @@ public class ClanMenuListener implements Listener {
         this.plugin = plugin;
     }
 
+    private boolean isClanMenu(String title) {
+        return title.equals("§8Oficial1 Clans")
+                || title.equals("§8Informações do Clan")
+                || title.startsWith("§8Membros: ");
+    }
+
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
-
         String title = event.getView().getTitle();
 
-        if (!title.equals("§8Oficial1 Clans")
-                && !title.equals("§8Informações do Clan")
-                && !title.startsWith("§8Membros: ")) {
+        if (!isClanMenu(title)) {
             return;
         }
 
@@ -32,7 +35,8 @@ public class ClanMenuListener implements Listener {
             return;
         }
 
-        if (event.getClickedInventory() != event.getView().getTopInventory()) {
+        if (event.getClickedInventory()
+                != event.getView().getTopInventory()) {
             return;
         }
 
@@ -56,7 +60,6 @@ public class ClanMenuListener implements Listener {
     }
 
     private void handleMainMenu(Player player, int slot) {
-
         switch (slot) {
 
             case 10 -> {
@@ -64,7 +67,9 @@ public class ClanMenuListener implements Listener {
                         .getClanByPlayer(player.getUniqueId());
 
                 if (clan == null) {
-                    player.sendMessage("§cVocê ainda não pertence a um clan.");
+                    player.sendMessage(
+                            "§cVocê ainda não pertence a um clã."
+                    );
                     return;
                 }
 
@@ -76,39 +81,45 @@ public class ClanMenuListener implements Listener {
                         .getClanByPlayer(player.getUniqueId());
 
                 if (clan == null) {
-                    player.sendMessage("§cVocê ainda não pertence a um clan.");
+                    player.sendMessage(
+                            "§cVocê ainda não pertence a um clã."
+                    );
                     return;
                 }
 
                 new ClanMembersMenu(plugin).open(player, clan);
             }
 
-            case 12 -> player.sendMessage("§6Banco do clan em breve!");
+            case 12 -> player.sendMessage(
+                    "§6Banco do clã em desenvolvimento!"
+            );
 
-            case 13 -> player.sendMessage("§cGuerras em breve!");
+            case 13 -> player.sendMessage(
+                    "§cGuerras em desenvolvimento!"
+            );
 
-            case 14 -> player.sendMessage("§bAlianças em breve!");
+            case 14 -> player.sendMessage(
+                    "§bAlianças em desenvolvimento!"
+            );
 
             case 15 -> {
                 player.closeInventory();
                 player.performCommand("clan ranking");
             }
 
-            case 16 -> player.sendMessage("§dEstatísticas em breve!");
+            case 16 -> player.sendMessage(
+                    "§dEstatísticas em desenvolvimento!"
+            );
 
-            case 22 -> player.sendMessage("§eConfigurações em breve!");
+            case 22 -> player.sendMessage(
+                    "§eConfigurações em desenvolvimento!"
+            );
         }
     }
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
-
-        String title = event.getView().getTitle();
-
-        if (title.equals("§8Oficial1 Clans")
-                || title.equals("§8Informações do Clan")
-                || title.startsWith("§8Membros: ")) {
-
+        if (isClanMenu(event.getView().getTitle())) {
             event.setCancelled(true);
         }
     }
