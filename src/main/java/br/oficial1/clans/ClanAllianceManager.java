@@ -17,7 +17,9 @@ public class ClanAllianceManager {
     }
 
     public boolean createAlliance(int clanId, int allyId) {
-        if (clanId == allyId || isAllied(clanId, allyId)) {
+        if (clanId <= 0 || allyId <= 0
+                || clanId == allyId
+                || isAllied(clanId, allyId)) {
             return false;
         }
 
@@ -26,24 +28,32 @@ public class ClanAllianceManager {
             VALUES (?, ?)
         """;
 
-        try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection()) {
+            connection.setAutoCommit(false);
 
-            statement.setInt(1, clanId);
-            statement.setInt(2, allyId);
+            try (PreparedStatement statement =
+                         connection.prepareStatement(sql)) {
 
-            if (statement.executeUpdate() <= 0) {
-                return false;
+                statement.setInt(1, clanId);
+                statement.setInt(2, allyId);
+                statement.executeUpdate();
+
+                statement.setInt(1, allyId);
+                statement.setInt(2, clanId);
+                statement.executeUpdate();
+
+                connection.commit();
+                return true;
+
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
             }
 
-            statement.setInt(1, allyId);
-            statement.setInt(2, clanId);
-            statement.executeUpdate();
-
-            return true;
-
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao criar aliança: " + e.getMessage());
+            plugin.getLogger().warning(
+                "Erro ao criar aliança: " + e.getMessage()
+            );
             return false;
         }
     }
@@ -52,10 +62,12 @@ public class ClanAllianceManager {
         String sql = """
             SELECT 1 FROM clan_alliances
             WHERE clan_id = ? AND ally_id = ?
+            LIMIT 1
         """;
 
         try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanId);
             statement.setInt(2, allyId);
@@ -65,7 +77,9 @@ public class ClanAllianceManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao verificar aliança: " + e.getMessage());
+            plugin.getLogger().warning(
+                "Erro ao verificar aliança: " + e.getMessage()
+            );
             return false;
         }
     }
@@ -78,7 +92,8 @@ public class ClanAllianceManager {
         """;
 
         try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanId);
             statement.setInt(2, allyId);
@@ -88,7 +103,9 @@ public class ClanAllianceManager {
             return statement.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao remover aliança: " + e.getMessage());
+            plugin.getLogger().warning(
+                "Erro ao remover aliança: " + e.getMessage()
+            );
             return false;
         }
     }
@@ -102,7 +119,8 @@ public class ClanAllianceManager {
         """;
 
         try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanId);
 
@@ -113,7 +131,9 @@ public class ClanAllianceManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao listar alianças: " + e.getMessage());
+            plugin.getLogger().warning(
+                "Erro ao listar alianças: " + e.getMessage()
+            );
         }
 
         return allies;
