@@ -546,6 +546,7 @@ public class ClanCommand implements CommandExecutor {
 
         Player target = Bukkit.getPlayerExact(args[1]);
 
+
         if (target == null) {
             player.sendMessage("§cJogador não encontrado ou offline.");
             return;
@@ -570,14 +571,6 @@ public class ClanCommand implements CommandExecutor {
             return;
         }
 
-        ClanRole newRole = promote ? ClanRole.SUBLEADER : ClanRole.MEMBER;
-
-        if (promote && targetRole == ClanRole.SUBLEADER) {
-            player.sendMessage("§cEsse jogador já é sub-líder.");
-            return;
-        }
-ClanRole newRole = promote ? ClanRole.SUBLEADER : ClanRole.MEMBER;
-
         if (promote && targetRole == ClanRole.SUBLEADER) {
             player.sendMessage("§cEsse jogador já é sub-líder.");
             return;
@@ -587,6 +580,8 @@ ClanRole newRole = promote ? ClanRole.SUBLEADER : ClanRole.MEMBER;
             player.sendMessage("§cEsse jogador já é membro.");
             return;
         }
+
+        ClanRole newRole = promote ? ClanRole.SUBLEADER : ClanRole.MEMBER;
 
         boolean changed = plugin.getMemberManager()
                 .setRole(target.getUniqueId(), newRole);
@@ -638,3 +633,4 @@ ClanRole newRole = promote ? ClanRole.SUBLEADER : ClanRole.MEMBER;
         player.sendMessage("§e/clan ranking §7- Ranking");
     }
 }
+
