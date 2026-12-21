@@ -13,13 +13,24 @@ public class ClanInviteManager {
     private final Map<UUID, Invitation> invitations = new HashMap<>();
 
     public void invite(UUID player, int clanId) {
+        if (player == null || clanId <= 0) {
+            return;
+        }
+
         invitations.put(
                 player,
-                new Invitation(clanId, System.currentTimeMillis() + INVITE_DURATION)
+                new Invitation(
+                        clanId,
+                        System.currentTimeMillis() + INVITE_DURATION
+                )
         );
     }
 
     public boolean hasInvite(UUID player) {
+        if (player == null) {
+            return false;
+        }
+
         Invitation invitation = invitations.get(player);
 
         if (invitation == null) {
@@ -39,15 +50,23 @@ public class ClanInviteManager {
             return null;
         }
 
-        return invitations.get(player).clanId();
+        Invitation invitation = invitations.get(player);
+
+        return invitation != null ? invitation.clanId() : null;
     }
 
     public boolean accept(UUID player) {
-        return hasInvite(player) && invitations.remove(player) != null;
+        if (!hasInvite(player)) {
+            return false;
+        }
+
+        return invitations.remove(player) != null;
     }
 
     public void removeInvite(UUID player) {
-        invitations.remove(player);
+        if (player != null) {
+            invitations.remove(player);
+        }
     }
 
     public void cleanExpiredInvites() {
@@ -57,7 +76,9 @@ public class ClanInviteManager {
                 invitations.entrySet().iterator();
 
         while (iterator.hasNext()) {
-            if (iterator.next().getValue().expirationTime() <= now) {
+            Invitation invitation = iterator.next().getValue();
+
+            if (invitation.expirationTime() <= now) {
                 iterator.remove();
             }
         }
@@ -67,5 +88,6 @@ public class ClanInviteManager {
         invitations.clear();
     }
 
-    private record Invitation(int clanId, long expirationTime) {}
+    private record Invitation(int clanId, long expirationTime) {
+    }
 }
