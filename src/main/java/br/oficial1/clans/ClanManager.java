@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Locale;
 import java.util.UUID;
 
 public class ClanManager {
@@ -16,6 +17,22 @@ public class ClanManager {
     }
 
     public boolean createClan(String name, String tag, UUID leader) {
+        if (name == null || tag == null || leader == null) {
+            return false;
+        }
+
+        name = name.trim();
+        tag = tag.trim().toUpperCase(Locale.ROOT);
+
+        if (!name.matches("[a-zA-Z0-9_]{3,16}")
+                || !tag.matches("[A-Z0-9]{2,6}")) {
+            return false;
+        }
+
+        if (getClanByPlayer(leader) != null) {
+            return false;
+        }
+
         String insertClan = """
             INSERT INTO clans
             (name, tag, tag_color, leader_uuid)
@@ -28,17 +45,19 @@ public class ClanManager {
             VALUES (?, ?, 'LEADER')
         """;
 
-        try (Connection connection = plugin.getDatabase().getConnection()) {
+        try (Connection connection =
+                     plugin.getDatabase().getConnection()) {
+
             connection.setAutoCommit(false);
 
             try {
                 int clanId;
 
                 try (PreparedStatement statement =
-                         connection.prepareStatement(
-                             insertClan,
-                             PreparedStatement.RETURN_GENERATED_KEYS
-                         )) {
+                             connection.prepareStatement(
+                                     insertClan,
+                                     PreparedStatement.RETURN_GENERATED_KEYS
+                             )) {
 
                     statement.setString(1, name);
                     statement.setString(2, tag);
@@ -48,7 +67,9 @@ public class ClanManager {
 
                     try (ResultSet keys = statement.getGeneratedKeys()) {
                         if (!keys.next()) {
-                            throw new SQLException("ID do clã não encontrado.");
+                            throw new SQLException(
+                                    "ID do clã não encontrado."
+                            );
                         }
 
                         clanId = keys.getInt(1);
@@ -56,7 +77,7 @@ public class ClanManager {
                 }
 
                 try (PreparedStatement statement =
-                         connection.prepareStatement(insertLeader)) {
+                             connection.prepareStatement(insertLeader)) {
 
                     statement.setString(1, leader.toString());
                     statement.setInt(2, clanId);
@@ -67,19 +88,28 @@ public class ClanManager {
                 return true;
 
             } catch (SQLException e) {
-                connection.rollback();
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+
                 throw e;
             }
 
         } catch (SQLException e) {
             plugin.getLogger().warning(
-                "Erro ao criar clã: " + e.getMessage()
+                    "Erro ao criar clã: " + e.getMessage()
             );
             return false;
         }
     }
 
     public Clan getClanByPlayer(UUID player) {
+        if (player == null) {
+            return null;
+        }
+
         String sql = """
             SELECT c.*
             FROM clans c
@@ -87,8 +117,10 @@ public class ClanManager {
             WHERE m.player_uuid = ?
         """;
 
-        try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection =
+                     plugin.getDatabase().getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setString(1, player.toString());
 
@@ -99,19 +131,30 @@ public class ClanManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao consultar clã: " + e.getMessage());
+            plugin.getLogger().warning(
+                    "Erro ao consultar clã: " + e.getMessage()
+            );
         }
 
         return null;
     }
 
     public Clan getClanByTag(String tag) {
+        if (tag == null || tag.isBlank()) {
+            return null;
+        }
+
         String sql = "SELECT * FROM clans WHERE tag = ?";
 
-        try (Connection connection = plugin.getDatabase().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection =
+                     plugin.getDatabase().getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
-            statement.setString(1, tag);
+            statement.setString(
+                    1,
+                    tag.trim().toUpperCase(Locale.ROOT)
+            );
 
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
@@ -120,7 +163,9 @@ public class ClanManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao buscar tag: " + e.getMessage());
+            plugin.getLogger().warning(
+                    "Erro ao buscar tag: " + e.getMessage()
+            );
         }
 
         return null;
@@ -128,12 +173,12 @@ public class ClanManager {
 
     private Clan mapClan(ResultSet result) throws SQLException {
         return new Clan(
-            result.getInt("id"),
-            result.getString("name"),
-            result.getString("tag"),
-            result.getString("tag_color"),
-            UUID.fromString(result.getString("leader_uuid")),
-            result.getInt("points")
+                result.getInt("id"),
+                result.getString("name"),
+                result.getString("tag"),
+                result.getString("tag_color"),
+                UUID.fromString(result.getString("leader_uuid")),
+                result.getInt("points")
         );
     }
 }
