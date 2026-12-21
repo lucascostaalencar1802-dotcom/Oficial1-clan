@@ -2,8 +2,6 @@
 package br.oficial1.clans;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -50,9 +48,7 @@ public class ClanCommand implements CommandExecutor {
                 }
 
                 boolean created = plugin.getClanManager().createClan(
-                        args[1],
-                        args[2],
-                        player.getUniqueId()
+                        args[1], args[2], player.getUniqueId()
                 );
 
                 player.sendMessage(created
@@ -69,9 +65,7 @@ public class ClanCommand implements CommandExecutor {
                 Clan clan = getPlayerClan(player);
                 if (clan == null) return true;
 
-                ClanRole role = plugin.getMemberManager().getRole(
-                        player.getUniqueId()
-                );
+                ClanRole role = plugin.getMemberManager().getRole(player.getUniqueId());
 
                 if (role == null || !role.canManageMembers()) {
                     player.sendMessage("§cVocê não tem permissão para convidar.");
@@ -79,6 +73,7 @@ public class ClanCommand implements CommandExecutor {
                 }
 
                 Player target = Bukkit.getPlayerExact(args[1]);
+
                 if (target == null) {
                     player.sendMessage("§cJogador não encontrado ou offline.");
                     return true;
@@ -97,9 +92,7 @@ public class ClanCommand implements CommandExecutor {
             }
 
             case "aceitar" -> {
-                Integer clanId = plugin.getInviteManager().getInvitedClan(
-                        player.getUniqueId()
-                );
+                Integer clanId = plugin.getInviteManager().getInvitedClan(player.getUniqueId());
 
                 if (clanId == null) {
                     player.sendMessage("§cVocê não tem convites pendentes.");
@@ -112,9 +105,7 @@ public class ClanCommand implements CommandExecutor {
                 }
 
                 boolean added = plugin.getMemberManager().addMember(
-                        clanId,
-                        player.getUniqueId(),
-                        ClanRole.MEMBER
+                        clanId, player.getUniqueId(), ClanRole.MEMBER
                 );
 
                 if (added) {
@@ -139,9 +130,7 @@ public class ClanCommand implements CommandExecutor {
                 Clan clan = getPlayerClan(player);
                 if (clan == null) return true;
 
-                ClanRole role = plugin.getMemberManager().getRole(
-                        player.getUniqueId()
-                );
+                ClanRole role = plugin.getMemberManager().getRole(player.getUniqueId());
 
                 if (role == null || !role.canManageMembers()) {
                     player.sendMessage("§cVocê não tem permissão para expulsar membros.");
@@ -149,23 +138,20 @@ public class ClanCommand implements CommandExecutor {
                 }
 
                 Player target = Bukkit.getPlayerExact(args[1]);
+
                 if (target == null) {
                     player.sendMessage("§cJogador não encontrado ou offline.");
                     return true;
                 }
 
-                Clan targetClan = plugin.getClanManager().getClanByPlayer(
-                        target.getUniqueId()
-                );
+                Clan targetClan = plugin.getClanManager().getClanByPlayer(target.getUniqueId());
 
                 if (targetClan == null || targetClan.getId() != clan.getId()) {
                     player.sendMessage("§cEsse jogador não está no seu clan.");
                     return true;
                 }
 
-                ClanRole targetRole = plugin.getMemberManager().getRole(
-                        target.getUniqueId()
-                );
+                ClanRole targetRole = plugin.getMemberManager().getRole(target.getUniqueId());
 
                 if (targetRole == ClanRole.LEADER) {
                     player.sendMessage("§cVocê não pode expulsar o líder.");
@@ -186,6 +172,8 @@ public class ClanCommand implements CommandExecutor {
             case "promover" -> changeRole(player, args, true);
 
             case "rebaixar" -> changeRole(player, args, false);
+
+            case "transferir" -> transferLeadership(player, args);
 
             case "chat" -> {
                 if (args.length < 2) {
@@ -221,12 +209,10 @@ public class ClanCommand implements CommandExecutor {
                 Clan clan = getPlayerClan(player);
                 if (clan == null) return true;
 
-                ClanRole role = plugin.getMemberManager().getRole(
-                        player.getUniqueId()
-                );
+                ClanRole role = plugin.getMemberManager().getRole(player.getUniqueId());
 
                 if (role == ClanRole.LEADER) {
-                    player.sendMessage("§cO líder precisa transferir a liderança antes de sair.");
+                    player.sendMessage("§cTransfira a liderança antes de sair.");
                     return true;
                 }
 
@@ -238,6 +224,7 @@ public class ClanCommand implements CommandExecutor {
                 player.sendMessage("§6§lRANKING DE CLANS");
 
                 int position = 1;
+
                 for (Clan clan : plugin.getRankingManager().getTopClans(10)) {
                     player.sendMessage("§e" + position + "º §f"
                             + clan.getName() + " §7- §a"
@@ -252,6 +239,55 @@ public class ClanCommand implements CommandExecutor {
         return true;
     }
 
+    private void transferLeadership(Player player, String[] args) {
+        if (args.length < 2) {
+            player.sendMessage("§cUse: /clan transferir <jogador>");
+            return;
+        }
+
+        Clan clan = getPlayerClan(player);
+        if (clan == null) return;
+
+        if (!clan.getLeader().equals(player.getUniqueId())) {
+            player.sendMessage("§cSomente o líder pode transferir a liderança.");
+            return;
+        }
+
+        Player target = Bukkit.getPlayerExact(args[1]);
+
+        if (target == null) {
+            player.sendMessage("§cJogador não encontrado ou offline.");
+            return;
+        }
+
+        if (target.getUniqueId().equals(player.getUniqueId())) {
+            player.sendMessage("§cVocê já é o líder.");
+            return;
+        }
+
+        Clan targetClan = plugin.getClanManager().getClanByPlayer(target.getUniqueId());
+
+        if (targetClan == null || targetClan.getId() != clan.getId()) {
+            player.sendMessage("§cEsse jogador não pertence ao seu clan.");
+            return;
+        }
+
+        boolean transferred = plugin.getClanManager().transferLeadership(
+                player.getUniqueId(),
+                target.getUniqueId()
+        );
+
+        if (!transferred) {
+            player.sendMessage("§cNão foi possível transferir a liderança.");
+            return;
+        }
+
+        player.sendMessage("§aVocê transferiu a liderança para §f"
+                + target.getName() + "§a.");
+        target.sendMessage("§aVocê agora é o líder do clan §f"
+                + clan.getName() + "§a!");
+    }
+
     private void changeRole(Player player, String[] args, boolean promote) {
         if (args.length < 2) {
             player.sendMessage(promote
@@ -263,9 +299,7 @@ public class ClanCommand implements CommandExecutor {
         Clan clan = getPlayerClan(player);
         if (clan == null) return;
 
-        ClanRole role = plugin.getMemberManager().getRole(
-                player.getUniqueId()
-        );
+        ClanRole role = plugin.getMemberManager().getRole(player.getUniqueId());
 
         if (role != ClanRole.LEADER) {
             player.sendMessage("§cSomente o líder pode alterar cargos.");
@@ -273,6 +307,7 @@ public class ClanCommand implements CommandExecutor {
         }
 
         Player target = Bukkit.getPlayerExact(args[1]);
+
         if (target == null) {
             player.sendMessage("§cJogador não encontrado ou offline.");
             return;
@@ -283,18 +318,14 @@ public class ClanCommand implements CommandExecutor {
             return;
         }
 
-        Clan targetClan = plugin.getClanManager().getClanByPlayer(
-                target.getUniqueId()
-        );
+        Clan targetClan = plugin.getClanManager().getClanByPlayer(target.getUniqueId());
 
         if (targetClan == null || targetClan.getId() != clan.getId()) {
             player.sendMessage("§cEsse jogador não pertence ao seu clan.");
             return;
         }
 
-        ClanRole targetRole = plugin.getMemberManager().getRole(
-                target.getUniqueId()
-        );
+        ClanRole targetRole = plugin.getMemberManager().getRole(target.getUniqueId());
 
         if (targetRole == null || targetRole == ClanRole.LEADER) {
             player.sendMessage("§cNão é possível alterar o cargo desse jogador.");
@@ -318,8 +349,7 @@ public class ClanCommand implements CommandExecutor {
         }
 
         boolean updated = plugin.getMemberManager().setRole(
-                target.getUniqueId(),
-                newRole
+                target.getUniqueId(), newRole
         );
 
         if (!updated) {
@@ -334,9 +364,7 @@ public class ClanCommand implements CommandExecutor {
     }
 
     private Clan getPlayerClan(Player player) {
-        Clan clan = plugin.getClanManager().getClanByPlayer(
-                player.getUniqueId()
-        );
+        Clan clan = plugin.getClanManager().getClanByPlayer(player.getUniqueId());
 
         if (clan == null) {
             player.sendMessage("§cVocê não pertence a nenhum clan.");
@@ -355,6 +383,7 @@ public class ClanCommand implements CommandExecutor {
         player.sendMessage("§e/clan expulsar <jogador>");
         player.sendMessage("§e/clan promover <jogador>");
         player.sendMessage("§e/clan rebaixar <jogador>");
+        player.sendMessage("§e/clan transferir <jogador>");
         player.sendMessage("§e/clan chat <mensagem>");
         player.sendMessage("§e/clan info");
         player.sendMessage("§e/clan sair");
