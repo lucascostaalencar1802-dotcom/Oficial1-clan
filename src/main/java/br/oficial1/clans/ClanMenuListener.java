@@ -1,70 +1,83 @@
 
 package br.oficial1.clans;
 
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.inventory.Inventory;
+import org.bukkit.plugin.java.JavaPlugin;
 
-public class ClanMenuListener implements Listener {
+public class Oficial1Clans extends JavaPlugin {
 
-    private final Oficial1Clans plugin;
+    private DatabaseManager database;
+    private ClanManager clanManager;
+    private ClanMemberManager memberManager;
+    private ClanInviteManager inviteManager;
+    private ClanEconomyManager economyManager;
+    private ClanTagManager tagManager;
+    private ClanRankingManager rankingManager;
+    private ClanWarManager warManager;
+    private ClanAllianceManager allianceManager;
+    private ClanStatsManager statsManager;
+    private ClanChatManager chatManager;
+    private ClanMenu clanMenu;
 
-    public ClanMenuListener(Oficial1Clans plugin) {
-        this.plugin = plugin;
-    }
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
 
-    @EventHandler
-    public void onInventoryClick(InventoryClickEvent event) {
-        String title = event.getView().getTitle();
+        database = new DatabaseManager(this);
+        database.connect();
 
-        if (!title.equals("§8Oficial1 Clans")) {
+        if (!database.isConnected()) {
+            getServer().getPluginManager().disablePlugin(this);
             return;
         }
 
-        event.setCancelled(true);
+        clanManager = new ClanManager(this);
+        memberManager = new ClanMemberManager(this);
+        inviteManager = new ClanInviteManager();
+        economyManager = new ClanEconomyManager(this);
+        tagManager = new ClanTagManager();
+        rankingManager = new ClanRankingManager(this);
+        warManager = new ClanWarManager(this);
+        allianceManager = new ClanAllianceManager(this);
+        statsManager = new ClanStatsManager(this);
+        chatManager = new ClanChatManager(this);
+        clanMenu = new ClanMenu();
 
-        if (!(event.getWhoClicked() instanceof org.bukkit.entity.Player player)) {
+        getServer().getPluginManager().registerEvents(
+                new ClanMenuListener(this), this
+        );
+
+        if (getCommand("clan") == null) {
+            getLogger().severe("Comando /clan não encontrado no plugin.yml!");
+            getServer().getPluginManager().disablePlugin(this);
             return;
         }
 
-        Inventory top = event.getView().getTopInventory();
+        getCommand("clan").setExecutor(new ClanCommand(this));
 
-        if (event.getClickedInventory() != top) {
-            return;
+        getLogger().info("Oficial1 Clans iniciado com sucesso!");
+    }
+
+    @Override
+    public void onDisable() {
+        if (inviteManager != null) {
+            inviteManager.clear();
         }
 
-        switch (event.getSlot()) {
-            case 10 -> {
-                Clan clan = plugin.getClanManager()
-                        .getClanByPlayer(player.getUniqueId());
-
-                if (clan == null) {
-                    player.sendMessage("§cVocê ainda não pertence a um clan.");
-                    return;
-                }
-
-                new ClanInfoMenu().open(player, clan);
-            }
-
-            case 11 -> player.sendMessage("§aMenu de membros em breve!");
-            case 12 -> player.sendMessage("§6Banco do clan em breve!");
-            case 13 -> player.sendMessage("§cGuerras em breve!");
-            case 14 -> player.sendMessage("§bAlianças em breve!");
-            case 15 -> {
-                player.closeInventory();
-                player.performCommand("clan ranking");
-            }
-            case 16 -> player.sendMessage("§dEstatísticas em breve!");
-            case 22 -> player.sendMessage("§eConfigurações em breve!");
+        if (database != null) {
+            database.disconnect();
         }
     }
 
-    @EventHandler
-    public void onInventoryDrag(InventoryDragEvent event) {
-        if (event.getView().getTitle().equals("§8Oficial1 Clans")) {
-            event.setCancelled(true);
-        }
-    }
+    public DatabaseManager getDatabase() { return database; }
+    public ClanManager getClanManager() { return clanManager; }
+    public ClanMemberManager getMemberManager() { return memberManager; }
+    public ClanInviteManager getInviteManager() { return inviteManager; }
+    public ClanEconomyManager getEconomyManager() { return economyManager; }
+    public ClanTagManager getTagManager() { return tagManager; }
+    public ClanRankingManager getRankingManager() { return rankingManager; }
+    public ClanWarManager getWarManager() { return warManager; }
+    public ClanAllianceManager getAllianceManager() { return allianceManager; }
+    public ClanStatsManager getStatsManager() { return statsManager; }
+    public ClanChatManager getChatManager() { return chatManager; }
+    public ClanMenu getClanMenu() { return clanMenu; }
 }
