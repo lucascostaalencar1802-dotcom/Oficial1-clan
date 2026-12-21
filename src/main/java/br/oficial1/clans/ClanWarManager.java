@@ -23,7 +23,6 @@ public class ClanWarManager {
             return false;
         }
 
-        // Cada clã só pode participar de uma guerra aberta por vez.
         if (hasOpenWar(clanOne) || hasOpenWar(clanTwo)) {
             return false;
         }
@@ -34,10 +33,8 @@ public class ClanWarManager {
             VALUES (?, ?, 'PENDING')
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanOne);
             statement.setInt(2, clanTwo);
@@ -45,9 +42,7 @@ public class ClanWarManager {
             return statement.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            plugin.getLogger().warning(
-                    "Erro ao declarar guerra: " + e.getMessage()
-            );
+            plugin.getLogger().warning("Erro ao declarar guerra: " + e.getMessage());
             return false;
         }
     }
@@ -68,10 +63,8 @@ public class ClanWarManager {
             LIMIT 1
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanOne);
             statement.setInt(2, clanTwo);
@@ -83,9 +76,7 @@ public class ClanWarManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning(
-                    "Erro ao verificar guerra: " + e.getMessage()
-            );
+            plugin.getLogger().warning("Erro ao verificar guerra: " + e.getMessage());
             return false;
         }
     }
@@ -102,10 +93,8 @@ public class ClanWarManager {
             LIMIT 1
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanId);
             statement.setInt(2, clanId);
@@ -115,14 +104,11 @@ public class ClanWarManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning(
-                    "Erro ao verificar guerras abertas: " + e.getMessage()
-            );
+            plugin.getLogger().warning("Erro ao verificar guerras abertas: " + e.getMessage());
             return false;
         }
     }
 
-    // Retorna o ID da guerra pendente recebida pelo clã.
     public int getPendingWarIdForClan(int clanId) {
         if (clanId <= 0) {
             return -1;
@@ -135,10 +121,8 @@ public class ClanWarManager {
             LIMIT 1
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanId);
 
@@ -147,14 +131,41 @@ public class ClanWarManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning(
-                    "Erro ao buscar guerra pendente: " + e.getMessage()
-            );
+            plugin.getLogger().warning("Erro ao buscar guerra pendente: " + e.getMessage());
             return -1;
         }
     }
 
-    // Retorna o outro clã de uma guerra.
+    // NOVO: busca a guerra ativa do clã.
+    public int getActiveWarIdForClan(int clanId) {
+        if (clanId <= 0) {
+            return -1;
+        }
+
+        String sql = """
+            SELECT id FROM clan_wars
+            WHERE (clan_one = ? OR clan_two = ?)
+            AND status = 'ACTIVE'
+            ORDER BY id DESC
+            LIMIT 1
+        """;
+
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, clanId);
+            statement.setInt(2, clanId);
+
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getInt("id") : -1;
+            }
+
+        } catch (SQLException e) {
+            plugin.getLogger().warning("Erro ao buscar guerra ativa: " + e.getMessage());
+            return -1;
+        }
+    }
+
     public int getWarOpponent(int warId, int clanId) {
         if (warId <= 0 || clanId <= 0) {
             return -1;
@@ -168,10 +179,8 @@ public class ClanWarManager {
             AND status IN ('PENDING', 'ACTIVE')
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, warId);
             statement.setInt(2, clanId);
@@ -189,14 +198,11 @@ public class ClanWarManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning(
-                    "Erro ao buscar adversário: " + e.getMessage()
-            );
+            plugin.getLogger().warning("Erro ao buscar adversário: " + e.getMessage());
             return -1;
         }
     }
 
-    // Apenas o clã desafiado pode aceitar.
     public boolean acceptWar(int warId, int acceptingClanId) {
         if (warId <= 0 || acceptingClanId <= 0) {
             return false;
@@ -210,10 +216,8 @@ public class ClanWarManager {
             AND status = 'PENDING'
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, warId);
             statement.setInt(2, acceptingClanId);
@@ -221,14 +225,11 @@ public class ClanWarManager {
             return statement.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            plugin.getLogger().warning(
-                    "Erro ao aceitar guerra: " + e.getMessage()
-            );
+            plugin.getLogger().warning("Erro ao aceitar guerra: " + e.getMessage());
             return false;
         }
     }
 
-    // Apenas um dos clãs participantes pode encerrar a guerra.
     public boolean endWar(int warId, int requestingClanId) {
         if (warId <= 0 || requestingClanId <= 0) {
             return false;
@@ -242,10 +243,8 @@ public class ClanWarManager {
             AND status = 'ACTIVE'
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, warId);
             statement.setInt(2, requestingClanId);
@@ -254,9 +253,7 @@ public class ClanWarManager {
             return statement.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            plugin.getLogger().warning(
-                    "Erro ao terminar guerra: " + e.getMessage()
-            );
+            plugin.getLogger().warning("Erro ao terminar guerra: " + e.getMessage());
             return false;
         }
     }
@@ -268,10 +265,8 @@ public class ClanWarManager {
 
         String sql = "SELECT 1 FROM clans WHERE id = ?";
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanId);
 
@@ -281,8 +276,7 @@ public class ClanWarManager {
 
         } catch (SQLException e) {
             plugin.getLogger().warning(
-                    "Erro ao verificar existência do clã: "
-                            + e.getMessage()
+                    "Erro ao verificar existência do clã: " + e.getMessage()
             );
             return false;
         }
