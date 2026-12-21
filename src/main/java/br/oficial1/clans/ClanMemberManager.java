@@ -32,10 +32,8 @@ public class ClanMemberManager {
             VALUES (?, ?, ?)
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, player.toString());
             statement.setInt(2, clanId);
@@ -56,13 +54,10 @@ public class ClanMemberManager {
             return false;
         }
 
-        String sql =
-                "DELETE FROM clan_members WHERE player_uuid = ?";
+        String sql = "DELETE FROM clan_members WHERE player_uuid = ?";
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, player.toString());
 
@@ -76,27 +71,53 @@ public class ClanMemberManager {
         }
     }
 
+    public boolean setRole(UUID player, ClanRole role) {
+        if (player == null || role == null) {
+            return false;
+        }
+
+        if (role == ClanRole.LEADER) {
+            return false;
+        }
+
+        String sql = """
+            UPDATE clan_members
+            SET role = ?
+            WHERE player_uuid = ?
+        """;
+
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, role.name());
+            statement.setString(2, player.toString());
+
+            return statement.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            plugin.getLogger().warning(
+                    "Erro ao alterar cargo: " + e.getMessage()
+            );
+            return false;
+        }
+    }
+
     public ClanRole getRole(UUID player) {
         if (player == null) {
             return null;
         }
 
-        String sql =
-                "SELECT role FROM clan_members WHERE player_uuid = ?";
+        String sql = "SELECT role FROM clan_members WHERE player_uuid = ?";
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, player.toString());
 
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
                     try {
-                        return ClanRole.valueOf(
-                                result.getString("role")
-                        );
+                        return ClanRole.valueOf(result.getString("role"));
                     } catch (IllegalArgumentException e) {
                         plugin.getLogger().warning(
                                 "Cargo inválido encontrado no banco."
@@ -119,13 +140,10 @@ public class ClanMemberManager {
             return false;
         }
 
-        String sql =
-                "SELECT 1 FROM clan_members WHERE player_uuid = ?";
+        String sql = "SELECT 1 FROM clan_members WHERE player_uuid = ?";
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, player.toString());
 
@@ -161,10 +179,8 @@ public class ClanMemberManager {
                 kills DESC
         """;
 
-        try (Connection connection =
-                     plugin.getDatabase().getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = plugin.getDatabase().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, clanId);
 
@@ -179,17 +195,12 @@ public class ClanMemberManager {
                                 result.getString("role")
                         );
 
-                        int kills = result.getInt("kills");
-                        int deaths = result.getInt("deaths");
-
-                        members.add(
-                                new ClanMemberInfo(
-                                        uuid,
-                                        role,
-                                        kills,
-                                        deaths
-                                )
-                        );
+                        members.add(new ClanMemberInfo(
+                                uuid,
+                                role,
+                                result.getInt("kills"),
+                                result.getInt("deaths")
+                        ));
 
                     } catch (IllegalArgumentException e) {
                         plugin.getLogger().warning(
