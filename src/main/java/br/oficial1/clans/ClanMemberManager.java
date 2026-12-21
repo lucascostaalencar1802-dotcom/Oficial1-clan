@@ -18,6 +18,10 @@ public class ClanMemberManager {
     }
 
     public boolean addMember(int clanId, UUID player, ClanRole role) {
+        if (isMember(player)) {
+            return false;
+        }
+
         String sql = """
             INSERT INTO clan_members
             (player_uuid, clan_id, role)
@@ -34,7 +38,9 @@ public class ClanMemberManager {
             return statement.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao adicionar integrante: " + e.getMessage());
+            plugin.getLogger().warning(
+                    "Erro ao adicionar integrante: " + e.getMessage()
+            );
             return false;
         }
     }
@@ -49,7 +55,9 @@ public class ClanMemberManager {
             return statement.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao remover integrante: " + e.getMessage());
+            plugin.getLogger().warning(
+                    "Erro ao remover integrante: " + e.getMessage()
+            );
             return false;
         }
     }
@@ -69,7 +77,9 @@ public class ClanMemberManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao consultar cargo: " + e.getMessage());
+            plugin.getLogger().warning(
+                    "Erro ao consultar cargo: " + e.getMessage()
+            );
         }
 
         return null;
@@ -88,7 +98,9 @@ public class ClanMemberManager {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Erro ao verificar integrante: " + e.getMessage());
+            plugin.getLogger().warning(
+                    "Erro ao verificar integrante: " + e.getMessage()
+            );
             return false;
         }
     }
@@ -127,7 +139,9 @@ public class ClanMemberManager {
                     int kills = result.getInt("kills");
                     int deaths = result.getInt("deaths");
 
-                    members.add(new ClanMemberInfo(uuid, role, kills, deaths));
+                    members.add(
+                            new ClanMemberInfo(uuid, role, kills, deaths)
+                    );
                 }
             }
 
