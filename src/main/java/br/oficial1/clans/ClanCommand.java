@@ -1,5 +1,3 @@
-Java
-
 package br.oficial1.clans;
 
 import org.bukkit.Bukkit;
