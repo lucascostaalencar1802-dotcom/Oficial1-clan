@@ -42,6 +42,10 @@ public class Oficial1Clans extends JavaPlugin {
         chatManager = new ClanChatManager(this);
         clanMenu = new ClanMenu();
 
+        getServer().getPluginManager().registerEvents(
+                new ClanMenuListener(), this
+        );
+
         if (getCommand("clan") == null) {
             getLogger().severe("Comando /clan não encontrado no plugin.yml!");
             getServer().getPluginManager().disablePlugin(this);
